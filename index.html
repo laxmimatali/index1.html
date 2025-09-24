@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather App</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/weather-icons/2.0.10/css/weather-icons.min.css">
+<style>
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') no-repeat center center fixed;
+    background-size: 120% auto; /* Modified size */
+    margin: 0; padding: 0;
+    display: flex; justify-content: center; align-items: center;
+    height: 100vh; transition: background 0.6s ease-in-out;
+  }
+  .container {
+    max-width: 420px; width: 90%; text-align: center; padding: 25px;
+    background: rgba(255,255,255,0.15); backdrop-filter: blur(15px);
+    border-radius: 20px; box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    animation: fadeIn 1s ease-in-out; color: #fff;
+  }
+  h1 { 
+    font-size: 28px; 
+    margin-bottom: 15px; 
+    display: flex; 
+    justify-content:center; 
+    align-items:center; 
+    gap:8px; 
+    text-shadow:1px1px3px rgba(0,0,0,0.6);
+}
+  h1::before { 
+    content:"🌦️"; 
+    font-size:28px; 
+}
+  .search-box { 
+    display:flex; 
+    justify-content:center; 
+    align-items:center; 
+    background:rgba(0,0,0,0.3); 
+    border-radius:10px; 
+    padding:6px 10px; 
+    margin-bottom:15px; 
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.2);
+}
+  .search-box input { 
+    width:100%; 
+    border:none; 
+    background:transparent; 
+    outline:none; 
+    font-size:16px; 
+    padding:8px; color:#fff;
+}
+  .search-box input::placeholder { 
+    color:#ddd; 
+}
+  .search-box button {
+     background: linear-gradient(135deg, #ff7eb3, #007BFF); 
+     color:white; 
+     border:none; 
+     padding:8px 14px; 
+     border-radius:8px; 
+     cursor:pointer; 
+     font-size:16px; 
+     display:flex; 
+     align-items:center; 
+     gap:5px; 
+     transition:0.3s; 
+     box-shadow:0 4px 10px rgba(0,0,0,0.2);
+    }
+  .search-box button:hover { 
+    background: linear-gradient(135deg, #ff4fa3, #0056b3); 
+    transform:scale(1.05);
+}
+  #weatherIcon { 
+    font-size:80px; 
+    margin:15px auto; 
+    display:none; 
+}
+  .weather-info { 
+    margin-top:15px; 
+    font-size:18px; 
+    text-shadow:1px1px3px rgba(0,0,0,0.6);
+}
+  .extra-info { 
+    margin-top:10px; 
+    font-size:16px; 
+    color:#eee; 
+}
+  #toggleTemp { 
+    background: rgba(0,0,0,0.3); 
+    border:none; 
+    color:#fff; 
+    padding:6px 12px; 
+    border-radius:8px; 
+    margin-top:8px; 
+    cursor:pointer; 
+}
+  #toggleTemp:hover { 
+    background: rgba(0,0,0,0.5); 
+}
+  #forecast { 
+    display:flex; 
+    overflow-x:auto; 
+    gap:10px; 
+    margin-top:10px; 
+}
+  #loading-overlay { 
+    position: fixed; 
+    top:0; 
+    left:0; 
+    width:100%; 
+    height:100%; 
+    background: rgba(0,0,0,0.6); 
+    display:flex; 
+    justify-content:center; 
+    align-items:center; 
+    z-index:999; 
+    display:none; 
+}
+  .spinner { 
+    border:6px solid rgba(255,255,255,0.3); 
+    border-top:6px solid #ffeb3b; 
+    border-radius:50%; 
+    width:60px; 
+    height:60px; 
+    animation:spin 1s linear infinite;
+}
+  @keyframes spin { 0%{transform:rotate(0deg);} 100%{transform:rotate(360deg);} }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(20px);} to{opacity:1;transform:translateY(0);} }
+
+  .search-history {
+    margin-top:15px; margin-left:auto; margin-right:auto; text-align:left;
+    background: rgba(135,206,235,0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter:blur(8px);
+    padding:5px; border-radius:12px; max-height:80px; width:250px; overflow-y:auto; font-size:13px;
+    border:1px solid rgba(135,206,235,0.7); box-shadow:0 4px 10px rgba(0,0,0,0.3);
+  }
+  .search-history li { padding:3px; cursor:pointer; color:#000; border-bottom:1px solid rgba(135,206,235,0.5); transition: background 0.2s;}
+  .search-history li:hover { background: rgba(135,206,235,0.8);}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Weather App</h1>
+  <div class="search-box">
+    <input type="text" id="locationInput" placeholder="Enter a city">
+    <button id="searchButton">🔎 Search</button>
+  </div>
+  <i id="weatherIcon" class="wi"></i>
+  <div class="weather-info">
+    <h2 id="location">🌍 Enter a city</h2>
+    <p id="temperature" data-value=""></p>
+    <button id="toggleTemp" style="display:none;">Switch °C/°F</button>
+    <p id="description"></p>
+    <div class="extra-info">
+      <p id="feelsLike"></p>
+      <p id="humidity"></p>
+      <p id="wind"></p>
+      <p id="sunrise"></p>
+      <p id="sunset"></p>
+      <p id="uvIndex"></p>
+      <p id="airQuality"></p>
+      <p id="windChill"></p>
+      <p id="heatIndex"></p>
+      <p id="clothingAdvice"></p>
+      <div id="forecast"></div>
+    </div>
+  </div>
+  <div class="search-history">
+    <h3>Search History</h3>
+    <ul id="historyList"></ul>
+  </div>
+</div>
+<div id="loading-overlay"><div class="spinner"></div></div>
+
+<script>
+const apiKey = "4ebfd86a2a9c6249eb2f18573656c601";
+const apiUrl = "https://api.openweathermap.org/data/2.5/weather";
+const forecastUrl = "https://api.openweathermap.org/data/2.5/forecast";
+const airQualityUrl = "https://api.openweathermap.org/data/2.5/air_pollution";
+
+const locationInput = document.getElementById("locationInput");
+const searchButton = document.getElementById("searchButton");
+const locationElement = document.getElementById("location");
+const temperatureElement = document.getElementById("temperature");
+const descriptionElement = document.getElementById("description");
+const feelsLikeElement = document.getElementById("feelsLike");
+const humidityElement = document.getElementById("humidity");
+const windElement = document.getElementById("wind");
+const sunriseElement = document.getElementById("sunrise");
+const sunsetElement = document.getElementById("sunset");
+const weatherIcon = document.getElementById("weatherIcon");
+const overlay = document.getElementById("loading-overlay");
+const toggleBtn = document.getElementById("toggleTemp");
+const historyList = document.getElementById("historyList");
+
+let showF = false;
+
+function showLoading(){ overlay.style.display="flex"; }
+function hideLoading(){ overlay.style.display="none"; }
+function convertTemp(tempC,toF=true){ return toF?(tempC*9/5+32).toFixed(1):((tempC-32)*5/9).toFixed(1); }
+function getWeatherIcon(main){ 
+  const mapping = {Clear:"wi-day-sunny",Clouds:"wi-cloudy",Rain:"wi-rain",Drizzle:"wi-sprinkle",
+    Thunderstorm:"wi-thunderstorm",Snow:"wi-snow",Mist:"wi-fog",Fog:"wi-fog",Haze:"wi-day-haze"};
+  return mapping[main]||"wi-na";
+}
+
+function fetchWeather(location){
+  showLoading();
+  fetch(`${apiUrl}?q=${location}&appid=${apiKey}&units=metric`)
+  .then(res=>res.json())
+  .then(data=>{
+    hideLoading();
+    if(data.cod==="404"){
+      locationElement.textContent="City not found ❌";
+      temperatureElement.textContent=""; toggleBtn.style.display="none"; descriptionElement.textContent="";
+      feelsLikeElement.textContent=""; humidityElement.textContent=""; windElement.textContent="";
+      sunriseElement.textContent=""; sunsetElement.textContent=""; weatherIcon.style.display="none";
+      document.getElementById("airQuality").textContent="";
+      document.getElementById("clothingAdvice").textContent="";
+    } else {
+      locationElement.textContent=`${data.name}, ${data.sys.country}`;
+      temperatureElement.textContent=`${Math.round(data.main.temp)}°C`;
+      temperatureElement.dataset.value=data.main.temp;
+      toggleBtn.style.display="inline-block"; showF=false;
+      descriptionElement.textContent=data.weather[0].description;
+      feelsLikeElement.textContent=`🌡️ Feels like: ${Math.round(data.main.feels_like)}°C`;
+      humidityElement.textContent=`💧 Humidity: ${data.main.humidity}%`;
+      windElement.textContent=`💨 Wind: ${data.wind.speed} m/s`;
+      sunriseElement.textContent=`🌅 Sunrise: ${new Date(data.sys.sunrise*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`;
+      sunsetElement.textContent=`🌇 Sunset: ${new Date(data.sys.sunset*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`;
+      weatherIcon.className="wi "+getWeatherIcon(data.weather[0].main); weatherIcon.style.display="block";
+      updateBackground(data.weather[0].main);
+      updateExtraInfo(data);
+    }
+  }).catch(err=>{ hideLoading(); console.error(err); locationElement.textContent="Error fetching data ❌"; weatherIcon.style.display="none"; toggleBtn.style.display="none"; });
+}
+
+toggleBtn.addEventListener("click",()=>{
+  let tempC=parseFloat(temperatureElement.dataset.value);
+  if(showF){ temperatureElement.textContent=`${Math.round(tempC)}°C`; }
+  else { temperatureElement.textContent=`${convertTemp(tempC)}°F`; }
+  showF=!showF;
+});
+
+function updateBackground(main){
+  const lower=main.toLowerCase();
+  let url="";
+  if(lower.includes("cloud")) url="https://images.unsplash.com/photo-1501630834273-4b5604d2ee31?auto=format&fit=crop&w=1600&q=80";
+  else if(lower.includes("rain")) url="https://images.unsplash.com/photo-1501594907352-04cda38ebc29?auto=format&fit=crop&w=1600&q=80";
+  else if(lower.includes("clear")) url="https://images.unsplash.com/photo-1501973801540-537f08ccae7b?auto=format&fit=crop&w=1600&q=80";
+  else if(lower.includes("snow")) url="https://images.unsplash.com/photo-1608889175159-8a69a269b401?auto=format&fit=crop&w=1600&q=80";
+  else url="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80";
+  document.body.style.background=`url('${url}') no-repeat center center/cover`;
+}
+
+function updateExtraInfo(data){
+  const temp = data.main.temp;
+  const humidity = data.main.humidity;
+  const wind = data.wind.speed;
+  const weatherMain = data.weather[0].main.toLowerCase();
+  // consider drizzle, rain, thunderstorm as rain
+  const rain = ["rain","drizzle","thunderstorm","shower"].some(r=>weatherMain.includes(r));
+
+  document.getElementById("windChill").textContent = calculateWindChill(temp, wind);
+  document.getElementById("heatIndex").textContent = calculateHeatIndex(temp, humidity);
+  document.getElementById("clothingAdvice").textContent = clothingAdvice(temp,rain);
+
+  fetchForecast(data.coord.lat,data.coord.lon);
+  fetchAirQuality(data.coord.lat,data.coord.lon);
+}
+
+function calculateWindChill(temp, windSpeed){
+  if(temp<=10 && windSpeed>4.8){
+    return `🌬️ Wind Chill: ${Math.round(13.12 + 0.6215*temp - 11.37*Math.pow(windSpeed,0.16) + 0.3965*temp*Math.pow(windSpeed,0.16))}°C`;
+  }
+  return "";
+}
+function calculateHeatIndex(temp, humidity){
+  if(temp>=27){
+    const hi=-8.784695+1.61139411*temp+2.338549*humidity-0.14611605*temp*humidity-0.012308094*Math.pow(temp,2)
+      -0.016424828*Math.pow(humidity,2)+0.002211732*Math.pow(temp,2)*humidity+0.00072546*temp*Math.pow(humidity,2)
+      -0.000003582*Math.pow(temp,2)*Math.pow(humidity,2);
+    return `🔥 Heat Index: ${Math.round(hi)}°C`;
+  }
+  return "";
+}
+function clothingAdvice(temp,rain){
+  if(rain) return "☔ Carry an umbrella!";
+  if(temp<=16) return "🧥 Wear a jacket!";
+  if(temp>=30) return "🩳 Light clothing recommended!";
+  return "👕 Comfortable weather!";
+}
+
+function fetchForecast(lat,lon){
+  fetch(`${forecastUrl}?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`).then(res=>res.json()).then(data=>{
+    const forecastDiv=document.getElementById("forecast"); forecastDiv.innerHTML="";
+    const days={};
+    data.list.forEach(item=>{
+      const day=new Date(item.dt*1000).toLocaleDateString('en-US',{weekday:'short',hour:'2-digit'});
+      if(!days[day]) days[day]=item;
+    });
+    Object.keys(days).slice(0,10).forEach(day=>{
+      const d=days[day]; const icon=getWeatherIcon(d.weather[0].main);
+      forecastDiv.innerHTML+=`<div style="min-width:60px;text-align:center;">
+        <div class="wi ${icon}" style="font-size:30px;"></div>
+        <div>${day}</div>
+        <div>${Math.round(d.main.temp)}°C</div>
+      </div>`;
+    });
+  });
+}
+
+function fetchAirQuality(lat,lon){
+  fetch(`${airQualityUrl}?lat=${lat}&lon=${lon}&appid=${apiKey}`).then(res=>res.json()).then(data=>{
+    const aqi=data.list[0].main.aqi;
+    const desc=["Good","Fair","Moderate","Poor","Very Poor"];
+    document.getElementById("airQuality").textContent=`🌫️ Air Quality: ${desc[aqi-1]} (AQI ${aqi})`;
+  }).catch(err=>{ document.getElementById("airQuality").textContent="🌫️ Air Quality: N/A"; console.error(err); });
+}
+
+// --- Search History ---
+let searchHistory = JSON.parse(localStorage.getItem("searchHistory"))||[];
+updateHistoryUI();
+
+function addToHistory(city){
+  city=city.trim();
+  if(!city) return;
+  if(searchHistory.includes(city)) searchHistory=searchHistory.filter(c=>c!==city);
+  searchHistory.unshift(city);
+  if(searchHistory.length>5) searchHistory.pop();
+  localStorage.setItem("searchHistory", JSON.stringify(searchHistory));
+  updateHistoryUI();
+}
+
+function updateHistoryUI(){
+  historyList.innerHTML="";
+  searchHistory.forEach(city=>{
+    const li=document.createElement("li");
+    li.textContent=city;
+    li.addEventListener("click",()=>fetchWeather(city));
+    historyList.appendChild(li);
+  });
+}
+
+searchButton.addEventListener("click",()=>{
+  const location=locationInput.value;
+  if(location){
+    addToHistory(location);
+    fetchWeather(location);
+  }
+});
+</script>
+</body>
+</html>
